@@ -17,7 +17,11 @@ jobs:
         with:
           fetch-depth: 1
 
-      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n\n      - name: Fetch the original MIT-licensed world
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch the original MIT-licensed world
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/brunosimon/folio-2025.git /tmp/folio-2025
           git -C /tmp/folio-2025 sparse-checkout set package.json package-lock.json vite.config.js .gitignore .env.example sources static license.md readme.md
