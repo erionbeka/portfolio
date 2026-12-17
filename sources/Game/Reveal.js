@@ -123,7 +123,7 @@ export class Reveal
                     
                     const intersect = this.game.rayCursor.addIntersect({
                         active: true,
-                        shape: new THREE.Sphere(position, 3.5),
+                        shape: new THREE.Sphere(position, 6),
                         onClick: next,
                         onEnter: () =>
                         {
