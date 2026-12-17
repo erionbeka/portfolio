@@ -99,6 +99,8 @@ try
                 revealStep: game?.reveal?.step,
                 tickerElapsed: game?.ticker?.elapsed,
                 tickerDelta: game?.ticker?.delta,
+                qualityLevel: game?.quality?.level,
+                pixelRatio: game?.viewport?.pixelRatio,
                 documentVisibility: document.visibilityState,
                 animationFrameCount: window.__portfolioAnimationFrames || 0,
                 zoomBaseRatio: game?.view?.zoom?.baseRatio,
@@ -118,10 +120,41 @@ try
         children: window.game.scene.children.length,
         canvasWidth: window.game.canvasElement.width,
         canvasHeight: window.game.canvasElement.height,
-        erionTitle: Boolean(window.game.scene.getObjectByName('Erion Beka'))
+        qualityLevel: window.game.quality.level,
+        pixelRatio: window.game.viewport.pixelRatio,
+        erionTitle: (() =>
+        {
+            const title = window.game.scene.getObjectByName('Erion Beka')
+            const mesh = title?.children?.[0]
+            const bounds = mesh?.geometry?.boundingBox
+            return Boolean(
+                title?.visible &&
+                mesh?.visible &&
+                bounds &&
+                bounds.max.x > bounds.min.x &&
+                bounds.max.y > bounds.min.y &&
+                Number.isFinite(title.position.x) &&
+                Number.isFinite(title.position.y) &&
+                Number.isFinite(title.position.z)
+            )
+        })(),
+        originalLettersHidden: window.game.world.areas.landing.references.items.get('letters').every(reference =>
+        {
+            const object = reference.userData.object
+            return !reference.visible && (!object?.visual?.object3D || !object.visual.object3D.visible) &&
+                (!object?.physical?.body || !object.physical.body.isEnabled())
+        })
     }))
 
-    if(scene.children < 1 || scene.canvasWidth < 1 || scene.canvasHeight < 1 || !scene.erionTitle)
+    if(
+        scene.children < 1 ||
+        scene.canvasWidth < 1 ||
+        scene.canvasHeight < 1 ||
+        !scene.erionTitle ||
+        !scene.originalLettersHidden ||
+        scene.qualityLevel !== 1 ||
+        scene.pixelRatio > 1
+    )
         throw new Error(`Scene did not initialize correctly: ${JSON.stringify(scene)}`)
 
     if(runtimeErrors.length)
