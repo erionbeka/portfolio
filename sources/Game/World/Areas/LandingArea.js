@@ -31,12 +31,9 @@ export class LandingArea extends Area
         if(!references?.length)
             return
 
-        // The upstream landing scene contains ten physical 3D letter meshes
-        // spelling the original creator's name. Hide those meshes and disable
-        // their bodies before creating Erion's replacement title.
-        // Reference nodes can be nested in the GLB hierarchy. Resolve their
-        // world transforms before positioning a title that is added directly
-        // to the game scene.
+        // Keep the original creator's object lifecycle: the replacement title
+        // is registered with Game.Objects and Rapier, not attached as a loose
+        // decorative mesh. The old imported letters are disabled first.
         this.model.updateWorldMatrix(true, true)
 
         const positions = []
@@ -46,14 +43,16 @@ export class LandingArea extends Area
             const physical = object?.physical
             const visual = object?.visual?.object3D
 
-            // Hide both the reference node and its registered visual so the
-            // source creator's physical letters cannot remain visible.
             reference.visible = false
             if(visual)
                 visual.visible = false
 
             if(physical?.body)
+            {
+                physical.body.setLinvel({ x: 0, y: 0, z: 0 }, false)
+                physical.body.setAngvel({ x: 0, y: 0, z: 0 }, false)
                 physical.body.setEnabled(false)
+            }
 
             positions.push(reference.getWorldPosition(new THREE.Vector3()))
         }
@@ -85,9 +84,7 @@ export class LandingArea extends Area
         geometry.center()
         geometry.computeBoundingBox()
 
-        // Match the landing area's saturated sunset-to-neon palette:
-        // warm gold/orange, coral pink, violet and the scene's electric blue.
-        // Vertex colors keep the whole 3D title colorful rather than flat white.
+        // Use the same warm-to-neon palette already present in the world.
         const bounds = geometry.boundingBox
         const width = Math.max(bounds.max.x - bounds.min.x, 0.0001)
         const palette = [
@@ -128,7 +125,33 @@ export class LandingArea extends Area
         mesh.castShadow = true
         mesh.receiveShadow = true
         title.add(mesh)
-        this.game.scene.add(title)
+
+        // Register the complete title through the game's object manager. This
+        // gives it the same visual/physical pairing and lifecycle as imported
+        // world props, with a fixed Rapier collider matching the beveled text.
+        const depth = Math.max(bounds.max.z - bounds.min.z, 0.08)
+        this.nameTitleObject = this.game.objects.add(
+            {
+                model: title,
+                updateMaterials: false
+            },
+            {
+                type: 'fixed',
+                position: center,
+                rotation: title.quaternion,
+                sleeping: true,
+                colliders: [
+                    {
+                        shape: 'cuboid',
+                        parameters: [
+                            width * 0.5,
+                            (bounds.max.y - bounds.min.y) * 0.5,
+                            depth * 0.5
+                        ]
+                    }
+                ]
+            }
+        )
         this.nameTitle = title
     }
     setKiosk()
