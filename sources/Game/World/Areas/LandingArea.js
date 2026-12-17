@@ -65,7 +65,7 @@ export class LandingArea extends Area
 
         const direction = positions[positions.length - 1].clone().sub(positions[0])
         const title = new THREE.Group()
-        title.name = 'Erion Beka sculpture'
+        title.name = 'Erion Beka'
         title.position.copy(center)
         title.rotation.y = Math.atan2(-direction.z, direction.x)
 
@@ -86,6 +86,7 @@ export class LandingArea extends Area
             geometry.computeBoundingBox()
             geometry.center()
             const mesh = new THREE.Mesh(geometry, material)
+            mesh.name = value
             mesh.position.set(0, y, 0.34)
             mesh.castShadow = true
             mesh.receiveShadow = true
