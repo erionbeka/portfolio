@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { FontLoader } from 'three/addons/loaders/FontLoader.js'
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'
-import helvetikerBold from 'three/examples/fonts/helvetiker_bold.typeface.json'
+import helvetikerBold from '../../../data/helvetiker_bold.typeface.json'
 import { color, float, Fn, instancedArray, mix, normalWorld, positionGeometry, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { Inputs } from '../../Inputs/Inputs.js'
 import { InteractivePoints } from '../../InteractivePoints.js'
