@@ -65,18 +65,31 @@ try
         requestAnimationFrame(countFrame)
     })
 
-    page.on('pageerror', error => runtimeErrors.push(error.message))
+    page.on('pageerror', error => runtimeErrors.push(`pageerror: ${error.stack || error.message}`))
     page.on('console', message =>
     {
-        if(message.type() === 'error' && /drawIndexed|WebGL|WebGPU/i.test(message.text()))
-            runtimeErrors.push(message.text())
+        if(message.type() === 'error')
+            runtimeErrors.push(`console: ${message.text()}`)
     })
 
     // The game already supports #skip for its intro. Use it in CI so the test
     // exercises the real reveal sequence without racing a synthetic keyboard input.
     // The speed multiplier also keeps software-rendered CI runs deterministic.
     await page.goto('http://127.0.0.1:5173/#skip', { waitUntil: 'domcontentloaded' })
-    await page.waitForFunction(() => window.game?.reveal?.step === 0, null, { timeout: 120000 })
+    try
+    {
+        await page.waitForFunction(() => window.game?.reveal?.step === 0, null, { timeout: 30000 })
+    }
+    catch(error)
+    {
+        const startup = await page.evaluate(() => ({
+            gameExists: Boolean(window.game),
+            revealStep: window.game?.reveal?.step ?? null,
+            bodyText: document.body.innerText.slice(0, 1200),
+            canvasCount: document.querySelectorAll('canvas').length
+        }))
+        throw new Error(`Game failed to reach initial reveal state: ${JSON.stringify(startup)}\\nBrowser diagnostics:\\n${runtimeErrors.join('\\n')}\\n${error.message}`)
+    }
 
     const backend = await page.evaluate(() =>
         window.game.rendering.renderer.backend.constructor.name
