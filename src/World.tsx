@@ -1,4 +1,4 @@
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Float, Stars, Sparkles, Environment } from '@react-three/drei'
 import { Suspense, useRef } from 'react'
 import * as THREE from 'three'
@@ -19,6 +19,19 @@ function Planet({ position, scale, color, ring = false }: { position: [number, n
     </Float>
   </group>
 }
+function CameraRig({ reduced }: { reduced: boolean }) {
+  const { camera } = useThree()
+  useFrame((_, delta) => {
+    if (reduced || typeof window === 'undefined') return
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight)
+    const progress = THREE.MathUtils.clamp(window.scrollY / maxScroll, 0, 1)
+    const targetY = -progress * 4.2
+    const target = new THREE.Vector3(Math.sin(progress * Math.PI * 2) * 0.9, targetY, 8 - progress * 1.25)
+    camera.position.lerp(target, 1 - Math.exp(-delta * 1.15))
+    camera.lookAt(0, targetY, -1.5)
+  })
+  return null
+}
 function Scene() {
   return <>
     <color attach="background" args={['#070910']} />
@@ -38,7 +51,7 @@ export default function World() {
   const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   return <div className="world" aria-hidden="true">
     <Canvas dpr={[1, 1.5]} camera={{ position: [0, 0, 8], fov: 48 }} gl={{ antialias: false, alpha: false, powerPreference: 'low-power' }}>
-      <Suspense fallback={null}><Scene /></Suspense>
+      <Suspense fallback={null}><CameraRig reduced={reduce} /><Scene /></Suspense>
     </Canvas>
     <div className={reduce ? 'world-vignette still' : 'world-vignette'} />
   </div>
