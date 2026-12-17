@@ -34,6 +34,11 @@ export class LandingArea extends Area
         // The upstream landing scene contains ten physical 3D letter meshes
         // spelling the original creator's name. Hide those meshes and disable
         // their bodies before creating Erion's replacement title.
+        // Reference nodes can be nested in the GLB hierarchy. Resolve their
+        // world transforms before positioning a title that is added directly
+        // to the game scene.
+        this.model.updateWorldMatrix(true, true)
+
         const positions = []
         for(const reference of references)
         {
@@ -41,13 +46,16 @@ export class LandingArea extends Area
             const physical = object?.physical
             const visual = object?.visual?.object3D
 
+            // Hide both the reference node and its registered visual so the
+            // source creator's physical letters cannot remain visible.
+            reference.visible = false
             if(visual)
                 visual.visible = false
 
             if(physical?.body)
                 physical.body.setEnabled(false)
 
-            positions.push(reference.position.clone().add(this.model.position))
+            positions.push(reference.getWorldPosition(new THREE.Vector3()))
         }
 
         const center = new THREE.Vector3()
