@@ -57,6 +57,7 @@ export class LandingArea extends Area
 
         const direction = positions[positions.length - 1].clone().sub(positions[0])
         const title = new THREE.Group()
+        title.name = 'Erion Beka'
         title.position.copy(center)
         title.rotation.y = Math.atan2(-direction.z, direction.x)
 
