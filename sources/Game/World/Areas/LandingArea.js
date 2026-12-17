@@ -153,7 +153,10 @@ export class LandingArea extends Area
         const firstLine = makeLine('ERION', 0.52, faceMaterial)
         const secondLine = makeLine('BEKA', -0.72, accentMaterial)
 
-        for(const source of [title.children[0], title.children[1]])
+        for(const source of [
+            title.children.find(child => child.name === 'ERION'),
+            title.children.find(child => child.name === 'BEKA')
+        ])
         {
             const backFace = source.clone()
             backFace.name = source.name + ' (reverse face)'
