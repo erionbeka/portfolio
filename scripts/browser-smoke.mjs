@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { chromium } from 'playwright'
+import projectsData from '../sources/data/projects.js'
 
 const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--strictPort'], {
     env: { ...process.env, VITE_GAME_PUBLIC: 'true' },
@@ -8,6 +9,12 @@ const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--stric
 })
 
 let browser
+
+const expectedProjects = ['Playground Life', 'Nexio Tech', 'IT Operations']
+if(expectedProjects.some(title => !projectsData.some(project => project.title === title)))
+    throw new Error('Portfolio project data is missing an expected real project')
+if(projectsData.some(project => project.url === 'https://github.com/erionbeka'))
+    throw new Error('A generic GitHub profile must not be presented as a project URL')
 
 try
 {
@@ -162,6 +169,9 @@ try
                 bounds.max.y > bounds.min.y &&
                 mesh.material?.vertexColors === true &&
                 colors?.count === positions?.count &&
+                title.userData.object?.physical?.type === 'fixed' &&
+                title.userData.object.physical.body.isEnabled() &&
+                title.userData.object.physical.colliders.length === 1 &&
                 colorDifference > 0.2 &&
                 Number.isFinite(title.position.x) &&
                 Number.isFinite(title.position.y) &&
