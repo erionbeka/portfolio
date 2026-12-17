@@ -1,0 +1,90 @@
+import { spawn } from 'node:child_process'
+import { chromium } from 'playwright'
+
+const server = spawn('npm', ['run', 'dev', '--', '--host', '127.0.0.1', '--strictPort'], {
+    env: { ...process.env, VITE_GAME_PUBLIC: 'true' },
+    stdio: 'inherit',
+    shell: process.platform === 'win32'
+})
+
+let browser
+
+try
+{
+    const deadline = Date.now() + 30000
+    let ready = false
+
+    while(Date.now() < deadline)
+    {
+        try
+        {
+            const response = await fetch('http://127.0.0.1:5173/')
+            if(response.ok)
+            {
+                ready = true
+                break
+            }
+        }
+        catch
+        {
+            await new Promise(resolve => setTimeout(resolve, 250))
+        }
+    }
+
+    if(!ready)
+        throw new Error('Vite did not become ready on port 5173')
+
+    browser = await chromium.launch({
+        headless: true,
+        args: [
+            '--enable-webgl',
+            '--use-gl=angle',
+            '--use-angle=swiftshader',
+            '--enable-unsafe-swiftshader'
+        ]
+    })
+
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+    const runtimeErrors = []
+
+    page.on('pageerror', error => runtimeErrors.push(error.message))
+    page.on('console', message =>
+    {
+        if(message.type() === 'error' && /drawIndexed|WebGL|WebGPU/i.test(message.text()))
+            runtimeErrors.push(message.text())
+    })
+
+    await page.goto('http://127.0.0.1:5173/', { waitUntil: 'domcontentloaded' })
+    await page.waitForFunction(() => window.game?.reveal?.step === 0, null, { timeout: 120000 })
+
+    const backend = await page.evaluate(() =>
+        window.game.rendering.renderer.backend.constructor.name
+    )
+
+    if(!/WebGL/i.test(backend))
+        throw new Error(`Expected WebGL backend, received ${backend}`)
+
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => window.game?.reveal?.step === 2, null, { timeout: 30000 })
+
+    const scene = await page.evaluate(() => ({
+        children: window.game.scene.children.length,
+        canvasWidth: window.game.canvasElement.width,
+        canvasHeight: window.game.canvasElement.height
+    }))
+
+    if(scene.children < 1 || scene.canvasWidth < 1 || scene.canvasHeight < 1)
+        throw new Error(`Scene did not initialize correctly: ${JSON.stringify(scene)}`)
+
+    if(runtimeErrors.length)
+        throw new Error(`Browser runtime errors:\n${runtimeErrors.join('\n')}`)
+
+    console.log(`Browser smoke test passed: ${backend}; reveal step 2; ${scene.children} scene objects; canvas ${scene.canvasWidth}x${scene.canvasHeight}`)
+}
+finally
+{
+    if(browser)
+        await browser.close()
+
+    server.kill('SIGTERM')
+}
