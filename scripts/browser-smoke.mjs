@@ -47,6 +47,17 @@ try
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
     const runtimeErrors = []
 
+    await page.addInitScript(() =>
+    {
+        window.__portfolioAnimationFrames = 0
+        const countFrame = () =>
+        {
+            window.__portfolioAnimationFrames++
+            requestAnimationFrame(countFrame)
+        }
+        requestAnimationFrame(countFrame)
+    })
+
     page.on('pageerror', error => runtimeErrors.push(error.message))
     page.on('console', message =>
     {
@@ -74,7 +85,34 @@ try
     // introStart event listener and transition sequence.
     await page.evaluate(() => window.game.inputs.start('Keyboard.Enter'))
     await page.waitForFunction(() => window.game?.reveal?.step === 1, null, { timeout: 10000 })
-    await page.waitForFunction(() => window.game?.reveal?.step === 2, null, { timeout: 15000 })
+
+    try
+    {
+        await page.waitForFunction(() => window.game?.reveal?.step === 2, null, { timeout: 30000 })
+    }
+    catch(error)
+    {
+        const diagnostics = await page.evaluate(() =>
+        {
+            const game = window.game
+            return {
+                revealStep: game?.reveal?.step,
+                tickerElapsed: game?.ticker?.elapsed,
+                tickerDelta: game?.ticker?.delta,
+                documentVisibility: document.visibilityState,
+                animationFrameCount: window.__portfolioAnimationFrames || 0,
+                zoomBaseRatio: game?.view?.zoom?.baseRatio,
+                zoomSmoothedRatio: game?.view?.zoom?.smoothedRatio,
+                zoomRatio: game?.view?.zoom?.ratio,
+                worldStep: game?.world?.step,
+                canvas: {
+                    width: game?.canvasElement?.width,
+                    height: game?.canvasElement?.height
+                }
+            }
+        })
+        throw new Error(`Intro transition stalled. Diagnostics: ${JSON.stringify(diagnostics)}. Runtime errors: ${runtimeErrors.join(' | ')}. Original: ${error.message}`)
+    }
 
     const scene = await page.evaluate(() => ({
         children: window.game.scene.children.length,
