@@ -83,11 +83,46 @@ export class LandingArea extends Area
         })
         geometry.computeBoundingBox()
         geometry.center()
+        geometry.computeBoundingBox()
+
+        // Match the landing area's saturated sunset-to-neon palette:
+        // warm gold/orange, coral pink, violet and the scene's electric blue.
+        // Vertex colors keep the whole 3D title colorful rather than flat white.
+        const bounds = geometry.boundingBox
+        const width = Math.max(bounds.max.x - bounds.min.x, 0.0001)
+        const palette = [
+            new THREE.Color('#ffb646'),
+            new THREE.Color('#ff347e'),
+            new THREE.Color('#454bbc'),
+            new THREE.Color('#91f0ff')
+        ]
+        const positionAttribute = geometry.getAttribute('position')
+        const colors = new Float32Array(positionAttribute.count * 3)
+
+        for(let i = 0; i < positionAttribute.count; i++)
+        {
+            const progress = THREE.MathUtils.clamp(
+                (positionAttribute.getX(i) - bounds.min.x) / width,
+                0,
+                1
+            )
+            const scaled = progress * (palette.length - 1)
+            const index = Math.min(Math.floor(scaled), palette.length - 2)
+            const tint = palette[index].clone().lerp(palette[index + 1], scaled - index)
+            colors[i * 3 + 0] = tint.r
+            colors[i * 3 + 1] = tint.g
+            colors[i * 3 + 2] = tint.b
+        }
+
+        geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
 
         const material = new THREE.MeshStandardMaterial({
-            color: 0xf4f1ff,
-            metalness: 0.28,
-            roughness: 0.32
+            color: 0xffffff,
+            vertexColors: true,
+            metalness: 0.42,
+            roughness: 0.3,
+            emissive: 0x27104f,
+            emissiveIntensity: 0.2
         })
         const mesh = new THREE.Mesh(geometry, material)
         mesh.castShadow = true
