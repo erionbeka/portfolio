@@ -108,8 +108,6 @@ export class LandingArea extends Area
             emissive: '#6b241e',
             emissiveIntensity: 0.16
         })
-        const firstLine = makeLine('ERION', 0.52, faceMaterial)
-        const secondLine = makeLine('BEKA', -0.72, accentMaterial)
         const textWidth = Math.max(
             firstLine.boundingBox.max.x - firstLine.boundingBox.min.x,
             secondLine.boundingBox.max.x - secondLine.boundingBox.min.x
@@ -148,6 +146,23 @@ export class LandingArea extends Area
         inset.position.z = 0.245
         inset.receiveShadow = true
         title.add(inset)
+
+        // The imported scene's heading orientation can present either face
+        // of this freestanding plaque to the camera. Put readable lettering
+        // on BOTH faces so the name cannot disappear behind the housing.
+        const firstLine = makeLine('ERION', 0.52, faceMaterial)
+        const secondLine = makeLine('BEKA', -0.72, accentMaterial)
+
+        for(const source of [title.children[0], title.children[1]])
+        {
+            const backFace = source.clone()
+            backFace.name = source.name + ' (reverse face)'
+            backFace.position.z = -0.34
+            backFace.rotation.y = Math.PI
+            backFace.castShadow = true
+            backFace.receiveShadow = true
+            title.add(backFace)
+        }
 
         const railMaterial = new THREE.MeshStandardMaterial({
             color: '#e5a66c',
