@@ -10,7 +10,7 @@
     "compress": "node scripts/compress.js static/"
   },
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "description": "An interactive 3D portfolio for Erion Beka, adapted from Bruno Simon Folio 2025.",
   "dependencies": {
     "@dimforge/rapier3d": "^0.19.3",
