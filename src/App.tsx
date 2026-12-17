@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, Compass, ExternalLink, Gauge, Map, RotateCcw, Volume2, X } from 'lucide-react'
+import { ArrowUpRight, Compass, ExternalLink, Gauge, Map, Volume2, X } from 'lucide-react'
 import World, { type Project } from './World'
 
 function App() {
@@ -9,7 +9,6 @@ function App() {
   const tap = (key: string, pressed: boolean) => {
     window.dispatchEvent(new KeyboardEvent(pressed ? 'keydown' : 'keyup', { key }))
   }
-  const reset = () => { setSelected(null); setStarted(true); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })); window.dispatchEvent(new KeyboardEvent('keyup', { key: 'r' })) }
   return <main className="game-shell">
     <World onDiscover={setSelected} />
     <div className="game-grain" />
