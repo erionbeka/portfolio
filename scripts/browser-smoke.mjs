@@ -70,10 +70,11 @@ try
     const scene = await page.evaluate(() => ({
         children: window.game.scene.children.length,
         canvasWidth: window.game.canvasElement.width,
-        canvasHeight: window.game.canvasElement.height
+        canvasHeight: window.game.canvasElement.height,
+        erionTitle: Boolean(window.game.scene.getObjectByName('Erion Beka'))
     }))
 
-    if(scene.children < 1 || scene.canvasWidth < 1 || scene.canvasHeight < 1)
+    if(scene.children < 1 || scene.canvasWidth < 1 || scene.canvasHeight < 1 || !scene.erionTitle)
         throw new Error(`Scene did not initialize correctly: ${JSON.stringify(scene)}`)
 
     if(runtimeErrors.length)
