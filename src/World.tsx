@@ -1,6 +1,6 @@
 import { Html, Sparkles, Stars } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, type RefObject } from 'react'
 import * as THREE from 'three'
 
 export type Project = {
@@ -34,8 +34,7 @@ function Input() {
   return null
 }
 
-function HoverRacer() {
-  const group = useRef<THREE.Group>(null!)
+function HoverRacer({ groupRef }: { groupRef: RefObject<THREE.Group> }) {
   const glow = useRef<THREE.Mesh>(null!)
   const velocity = useRef(0)
   const yaw = useRef(0)
@@ -54,7 +53,7 @@ function HoverRacer() {
     velocity.current = THREE.MathUtils.damp(velocity.current, desired, braking ? 8 : throttle || reverse ? 2.4 : 0.8, dt)
     const steerPower = THREE.MathUtils.clamp(Math.abs(velocity.current) / 9, 0.15, 1)
     yaw.current += steering * dt * 1.7 * steerPower * (velocity.current < 0 ? -1 : 1)
-    group.current.position.x += Math.sin(yaw.current) * velocity.current * dt
+    groupRef.current.position.x += Math.sin(yaw.current) * velocity.current * dt
     group.current.position.z -= Math.cos(yaw.current) * velocity.current * dt
     group.current.position.x = THREE.MathUtils.clamp(group.current.position.x, -24, 24)
     group.current.position.y = 0.75 + Math.sin(state.clock.elapsedTime * 3.2) * 0.055
@@ -84,7 +83,7 @@ function HoverRacer() {
   </group>
 }
 
-function Portal({ project, onNear }: { project: Project; onNear: (project: Project | null) => void }) {
+function Portal({ project }: { project: Project }) {
   const ring = useRef<THREE.Mesh>(null!)
   const beacon = useRef<THREE.Group>(null!)
   useFrame((state, delta) => {
@@ -136,12 +135,12 @@ function WorldScene({ onDiscover }: { onDiscover: (project: Project) => void }) 
     <Sparkles count={450} scale={[52, 20, 145]} size={2.2} speed={0.22} opacity={0.65} color="#8bdcff" />
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.65, -60]} receiveShadow><planeGeometry args={[58, 180, 1, 1]} /><meshStandardMaterial color="#13283b" roughness={0.88} metalness={0.15} /></mesh>
     {Array.from({ length: 46 }, (_, i) => <mesh key={i} position={[Math.sin(i * 8.2) * 19, -0.4, -i * 3.8 - 4]} rotation={[0, i, 0]}><boxGeometry args={[0.16, 0.06, 1.1]} /><meshBasicMaterial color={i % 2 ? '#4bd4e9' : '#f6b86b'} transparent opacity={0.5} /></mesh>)}
-    {projects.map(p => <Portal key={p.id} project={p} onNear={() => {}} />)}
+    {projects.map(p => <Portal key={p.id} project={p} />)}
     {Array.from({ length: 28 }, (_, i) => <group key={i} position={[Math.sin(i * 12.4) * 21, 0, -i * 5.1 - 5]}>
       <mesh position={[0, 1.5 + (i % 3), 0]}><icosahedronGeometry args={[1.2 + (i % 4) * 0.35, 1]} /><meshStandardMaterial color={i % 2 ? '#24516a' : '#30415d'} roughness={0.85} flatShading /></mesh>
       <mesh position={[0, 0.15, 0]}><cylinderGeometry args={[1.8, 2.4, 0.5, 6]} /><meshStandardMaterial color="#1b3046" /></mesh>
     </group>)}
-    <group ref={craft}><HoverRacer /></group>
+    <HoverRacer groupRef={craft} />
   </group>
 }
 
