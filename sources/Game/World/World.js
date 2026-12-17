@@ -31,6 +31,11 @@ import { Scenery } from './Scenery.js'
 
 export class World
 {
+    async yieldToFrame()
+    {
+        await new Promise(resolve => requestAnimationFrame(resolve))
+    }
+
     constructor()
     {
         this.game = Game.getInstance()
@@ -44,7 +49,7 @@ export class World
         // this.setTestShadow()
     }
 
-    step(step)
+    async step(step)
     {
         if(step === 0)
         {
@@ -57,27 +62,41 @@ export class World
             this.floor = new Floor()
             this.waterSurface = new WaterSurface()
             this.grass = new Grass()
+
+            await this.yieldToFrame()
             this.windLines = new WindLines()
             this.confetti = new Confetti()
             this.leaves = new Leaves()
             this.rain = new RainLines()
+
+            await this.yieldToFrame()
             this.lightnings = new Lightnings()
             this.fireballs = new Fireballs()
             this.snow = new Snow()
             this.visualTornado = new VisualTornado()
+
+            await this.yieldToFrame()
             this.bushes = new Bushes()
             this.birchTrees = new Trees('Birch Tree', this.game.resources.birchTreesVisualModel.scene, this.game.resources.birchTreesReferencesModel.scene.children, '#ff4f2b', '#ff903f')
             this.oakTrees = new Trees('Oak Tree', this.game.resources.oakTreesVisualModel.scene, this.game.resources.oakTreesReferencesModel.scene.children, '#b4b536', '#d8cf3b')
             this.cherryTrees = new Trees('Cherry Tree', this.game.resources.cherryTreesVisualModel.scene, this.game.resources.cherryTreesReferencesModel.scene.children, '#ff6d6d', '#ff9990')
+
+            await this.yieldToFrame()
             this.flowers = new Flowers()
             this.bricks = new Bricks()
             this.fences = new Fences()
             this.benches = new Benches()
+
+            await this.yieldToFrame()
             this.explosiveCrates = new ExplosiveCrates()
             this.poleLights = new PoleLights()
             this.lanterns = new Lanterns()
             this.scenery = new Scenery()
+
+            await this.yieldToFrame()
             this.areas = new Areas()
+
+            await this.yieldToFrame()
         }
         else if(step === 2)
         {
