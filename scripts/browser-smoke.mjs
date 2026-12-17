@@ -102,14 +102,15 @@ try
             const beka = title?.children?.find(child => child.name === 'BEKA')
             const plaque = title?.children?.[0]
             const geometry = plaque?.geometry
+            geometry?.computeBoundingBox()
             const bounds = geometry?.boundingBox
             return Boolean(
                 title?.visible &&
                 title.children.length >= 10 &&
                 erion?.isMesh &&
                 beka?.isMesh &&
-                erion.geometry?.type === 'ExtrudeGeometry' &&
-                beka.geometry?.type === 'ExtrudeGeometry' &&
+                (erion.geometry?.isExtrudeGeometry === true || erion.geometry?.type === 'TextGeometry') &&
+                (beka.geometry?.isExtrudeGeometry === true || beka.geometry?.type === 'TextGeometry') &&
                 erion.material?.metalness > 0 &&
                 beka.material?.metalness > 0 &&
                 bounds &&
