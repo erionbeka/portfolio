@@ -94,7 +94,7 @@ export class Game
         this.rendering = new Rendering()
         await this.rendering.setRenderer()
 
-        const compressed = !!import.meta.env.VITE_COMPRESSED
+        const compressed = import.meta.env.VITE_COMPRESSED !== 'false'
         const compressedModelSuffix = compressed ? '-compressed' : ''
         const compressedTextureFormat = compressed ? 'textureKtx' : 'texture'
         const compressedTextureExtension = compressed ? 'ktx' : 'png'
@@ -195,7 +195,7 @@ export class Game
         this.map = new Map()
         this.title = new Title()
         // this.monitoring = new Monitoring()
-        this.world.step(1)
+        await this.world.step(1)
         this.overlay = new Overlay()
 
         // Pre-render if quality high
