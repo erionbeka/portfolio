@@ -126,13 +126,43 @@ try
         {
             const title = window.game.scene.getObjectByName('Erion Beka')
             const mesh = title?.children?.[0]
-            const bounds = mesh?.geometry?.boundingBox
+            const geometry = mesh?.geometry
+            const bounds = geometry?.boundingBox
+            const positions = geometry?.getAttribute('position')
+            const colors = geometry?.getAttribute('color')
+            let leftColor = null
+            let rightColor = null
+            if(positions && colors)
+            {
+                let leftX = Infinity
+                let rightX = -Infinity
+                for(let i = 0; i < positions.count; i++)
+                {
+                    const x = positions.getX(i)
+                    if(x < leftX)
+                    {
+                        leftX = x
+                        leftColor = [colors.getX(i), colors.getY(i), colors.getZ(i)]
+                    }
+                    if(x > rightX)
+                    {
+                        rightX = x
+                        rightColor = [colors.getX(i), colors.getY(i), colors.getZ(i)]
+                    }
+                }
+            }
+            const colorDifference = leftColor && rightColor
+                ? Math.hypot(...leftColor.map((value, index) => value - rightColor[index]))
+                : 0
             return Boolean(
                 title?.visible &&
                 mesh?.visible &&
                 bounds &&
                 bounds.max.x > bounds.min.x &&
                 bounds.max.y > bounds.min.y &&
+                mesh.material?.vertexColors === true &&
+                colors?.count === positions?.count &&
+                colorDifference > 0.2 &&
                 Number.isFinite(title.position.x) &&
                 Number.isFinite(title.position.y) &&
                 Number.isFinite(title.position.z)
