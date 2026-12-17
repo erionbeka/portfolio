@@ -36,6 +36,7 @@ function Input() {
 
 function HoverRacer({ groupRef }: { groupRef: RefObject<THREE.Group> }) {
   const glow = useRef<THREE.Mesh>(null!)
+  const thrusterLight = useRef<THREE.PointLight>(null!)
   const velocity = useRef(0)
   const yaw = useRef(0)
   const { camera } = useThree()
@@ -54,23 +55,26 @@ function HoverRacer({ groupRef }: { groupRef: RefObject<THREE.Group> }) {
     const steerPower = THREE.MathUtils.clamp(Math.abs(velocity.current) / 9, 0.15, 1)
     yaw.current += steering * dt * 1.7 * steerPower * (velocity.current < 0 ? -1 : 1)
     groupRef.current.position.x += Math.sin(yaw.current) * velocity.current * dt
-    group.current.position.z -= Math.cos(yaw.current) * velocity.current * dt
-    group.current.position.x = THREE.MathUtils.clamp(group.current.position.x, -24, 24)
-    group.current.position.y = 0.75 + Math.sin(state.clock.elapsedTime * 3.2) * 0.055
-    group.current.rotation.y = yaw.current
-    group.current.rotation.z = THREE.MathUtils.damp(group.current.rotation.z, -steering * 0.13 * steerPower, 5, dt)
+    groupRef.current.position.z -= Math.cos(yaw.current) * velocity.current * dt
+    groupRef.current.position.x = THREE.MathUtils.clamp(groupRef.current.position.x, -24, 24)
+    groupRef.current.position.y = 0.75 + Math.sin(state.clock.elapsedTime * 3.2) * 0.055
+    groupRef.current.rotation.y = yaw.current
+    groupRef.current.rotation.z = THREE.MathUtils.damp(groupRef.current.rotation.z, -steering * 0.13 * steerPower, 5, dt)
     if (glow.current) {
       const material = glow.current.material as THREE.MeshBasicMaterial
       material.opacity = THREE.MathUtils.damp(material.opacity, throttle || boost ? 0.95 : 0.45, 5, dt)
       glow.current.scale.z = boost ? 1.7 : 1
     }
-    target.set(group.current.position.x, group.current.position.y, group.current.position.z)
+    if (thrusterLight.current) {
+      thrusterLight.current.intensity = boost ? 12 : throttle ? 7 : 4
+    }
+    target.set(groupRef.current.position.x, groupRef.current.position.y, groupRef.current.position.z)
     const behind = new THREE.Vector3(Math.sin(yaw.current) * 10, 5.5, Math.cos(yaw.current) * 10)
     cameraTarget.copy(target).add(behind)
     camera.position.lerp(cameraTarget, 1 - Math.exp(-dt * 3.2))
     camera.lookAt(target.x, target.y + 0.5, target.z - 5)
   })
-  return <group ref={group}>
+  return <group ref={groupRef}>
     <mesh castShadow position={[0, 0.08, 0]}><capsuleGeometry args={[0.55, 2.3, 5, 12]} /><meshStandardMaterial color="#182b42" metalness={0.8} roughness={0.22} /></mesh>
     <mesh castShadow position={[0, 0.55, -0.25]} scale={[0.8, 0.42, 0.9]}><sphereGeometry args={[1, 32, 20]} /><meshPhysicalMaterial color="#a6e9f5" metalness={0.45} roughness={0.12} clearcoat={1} /></mesh>
     <mesh position={[0, 0.22, -1.12]} rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.45, 0.8, 8]} /><meshStandardMaterial color="#ffbd70" emissive="#ff6b32" emissiveIntensity={1.8} /></mesh>
@@ -79,7 +83,7 @@ function HoverRacer({ groupRef }: { groupRef: RefObject<THREE.Group> }) {
       <mesh rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[0.2, 0.025, 8, 24]} /><meshBasicMaterial color="#70d9ff" /></mesh>
     </group>)}
     <mesh ref={glow} position={[0, 0.08, 1.25]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.12, 0.32, 1.6, 16]} /><meshBasicMaterial color="#70d9ff" transparent opacity={0.45} /></mesh>
-    <pointLight position={[0, 0.1, 1.4]} color="#70d9ff" intensity={boost ? 12 : 4} distance={5} />
+    <pointLight ref={thrusterLight} position={[0, 0.1, 1.4]} color="#70d9ff" intensity={4} distance={5} />
   </group>
 }
 
