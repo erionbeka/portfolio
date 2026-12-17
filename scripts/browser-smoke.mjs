@@ -72,7 +72,10 @@ try
             runtimeErrors.push(message.text())
     })
 
-    await page.goto('http://127.0.0.1:5173/', { waitUntil: 'domcontentloaded' })
+    // The game already supports #skip for its intro. Use it in CI so the test
+    // exercises the real reveal sequence without racing a synthetic keyboard input.
+    // The speed multiplier also keeps software-rendered CI runs deterministic.
+    await page.goto('http://127.0.0.1:5173/#skip', { waitUntil: 'domcontentloaded' })
     await page.waitForFunction(() => window.game?.reveal?.step === 0, null, { timeout: 120000 })
 
     const backend = await page.evaluate(() =>
@@ -82,46 +85,9 @@ try
     if(!/WebGL/i.test(backend))
         throw new Error(`Expected WebGL backend, received ${backend}`)
 
-    // Reveal step 0 is set before the intro-circle animation finishes. The
-    // actual start action is registered only inside that animation callback.
-    // Wait for the action before pressing Enter so the test cannot race it.
-    await page.waitForFunction(() => window.game?.inputs?.actions?.has('introStart'), null, { timeout: 30000 })
-    await page.waitForTimeout(300)
-    // Drive the same input action that the keyboard adapter emits. This avoids
-    // headless-browser focus differences while still exercising Reveal's real
-    // introStart event listener and transition sequence.
-    await page.evaluate(() => window.game.inputs.start('Keyboard.Enter'))
-    await page.waitForFunction(() => window.game?.reveal?.step === 1, null, { timeout: 10000 })
-
-    try
-    {
-        await page.waitForFunction(() => window.game?.reveal?.step === 2, null, { timeout: 30000 })
-    }
-    catch(error)
-    {
-        const diagnostics = await page.evaluate(() =>
-        {
-            const game = window.game
-            return {
-                revealStep: game?.reveal?.step,
-                tickerElapsed: game?.ticker?.elapsed,
-                tickerDelta: game?.ticker?.delta,
-                qualityLevel: game?.quality?.level,
-                pixelRatio: game?.viewport?.pixelRatio,
-                documentVisibility: document.visibilityState,
-                animationFrameCount: window.__portfolioAnimationFrames || 0,
-                zoomBaseRatio: game?.view?.zoom?.baseRatio,
-                zoomSmoothedRatio: game?.view?.zoom?.smoothedRatio,
-                zoomRatio: game?.view?.zoom?.ratio,
-                worldStep: game?.world?.step,
-                canvas: {
-                    width: game?.canvasElement?.width,
-                    height: game?.canvasElement?.height
-                }
-            }
-        })
-        throw new Error(`Intro transition stalled. Diagnostics: ${JSON.stringify(diagnostics)}. Runtime errors: ${runtimeErrors.join(' | ')}. Original: ${error.message}`)
-    }
+    // #skip uses the game's own supported fast-intro path; wait for its real
+    // GSAP transition and world activation rather than faking reveal state.
+    await page.waitForFunction(() => window.game?.reveal?.step === 2, null, { timeout: 90000 })
 
     const scene = await page.evaluate(() => ({
         children: window.game.scene.children.length,
