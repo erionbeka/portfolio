@@ -17,7 +17,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch the original MIT-licensed world
+      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n\n      - name: Fetch the original MIT-licensed world
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/brunosimon/folio-2025.git /tmp/folio-2025
           git -C /tmp/folio-2025 sparse-checkout set package.json package-lock.json vite.config.js .gitignore .env.example sources static license.md readme.md
@@ -75,7 +75,7 @@ jobs:
           package = json.loads(Path('package.json').read_text())
           package['name'] = 'erion-beka-interactive-portfolio'
           package['description'] = 'An interactive 3D portfolio for Erion Beka, adapted from Bruno Simon Folio 2025.'
-          Path('package.json').write_text(json.dumps(package, indent=2) + '\\n')
+          Path('package.json').write_text(json.dumps(package, indent=2) + '\n')
 
           # Replace the sample project content. Empty image arrays intentionally avoid showing another
           # creator's project screenshots as if they belonged to Erion.
@@ -132,13 +132,13 @@ jobs:
           # Remove Bruno's personal career timeline from the world rather than presenting it as Erion's.
           p = Path('sources/Game/World/Areas/Areas.js')
           s = p.read_text()
-          s = s.replace("import { CareerArea } from './CareerArea.js'\\n", '')
-          s = s.replace("            [ 'career', CareerArea ],\\n", '')
+          s = s.replace("import { CareerArea } from './CareerArea.js'\n", '')
+          s = s.replace("            [ 'career', CareerArea ],\n", '')
           p.write_text(s)
 
           p = Path('sources/Game/Map.js')
           s = p.read_text()
-          s = s.replace("            { name: 'Career', respawnName: 'career', offset: { x: 0, y: -0.06 } },\\n", '')
+          s = s.replace("            { name: 'Career', respawnName: 'career', offset: { x: 0, y: -0.06 } },\n", '')
           p.write_text(s)
 
           # Update browser metadata and the in-game welcome panel.
@@ -174,7 +174,7 @@ jobs:
               if old not in s:
                   print('Note: text not found for replacement:', old[:90])
               s = s.replace(old, new)
-          s = re.sub(r'\\s*<!-- Analytics -->.*?</script>', '', s, flags=re.S)
+          s = re.sub(r'\s*<!-- Analytics -->.*?</script>', '', s, flags=re.S)
           s = s.replace('https://bruno-simon.com/social/share-image.png?cb=a', 'https://github.com/erionbeka.png')
           p.write_text(s)
 
