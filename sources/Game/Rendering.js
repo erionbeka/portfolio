@@ -40,7 +40,7 @@ export class Rendering
         this.renderer = new THREE.WebGPURenderer({
             canvas: this.game.canvasElement,
             powerPreference: 'high-performance',
-            forceWebGL: false,
+            forceWebGL: true,
             antialias: this.game.viewport.pixelRatio < 2
         })
         this.renderer.setSize(this.game.viewport.width, this.game.viewport.height)
@@ -67,8 +67,22 @@ export class Rendering
         // Make the renderer control the ticker
         this.renderer.setAnimationLoop((elapsedTime) => { this.game.ticker.update(elapsedTime) })
 
+        await this.renderer.init()
+
+        // The WebGL compatibility backend is used when WebGPU is unavailable
+        // or broken. Keep that fallback responsive on machines where the
+        // WebGL path is materially more expensive: skip depth-of-field and
+        // render at 1x pixel ratio while retaining the scene and bloom.
+        if(this.renderer.backend.isWebGLBackend)
+        {
+            this.game.quality.changeLevel(1)
+            this.game.viewport.pixelRatioMax = 1
+            this.game.viewport.measure()
+            this.renderer.setPixelRatio(this.game.viewport.pixelRatio)
+            this.renderer.setSize(this.game.viewport.width, this.game.viewport.height)
+        }
+
         return this.renderer
-            .init()
     }
 
     setPostprocessing()

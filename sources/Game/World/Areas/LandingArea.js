@@ -1,4 +1,7 @@
 import * as THREE from 'three/webgpu'
+import { FontLoader } from 'three/addons/loaders/FontLoader.js'
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'
+import helvetikerBold from '../../../data/helvetiker_bold.typeface.json'
 import { color, float, Fn, instancedArray, mix, normalWorld, positionGeometry, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { Inputs } from '../../Inputs/Inputs.js'
 import { InteractivePoints } from '../../InteractivePoints.js'
@@ -25,18 +28,74 @@ export class LandingArea extends Area
     {
         const references = this.references.items.get('letters')
 
+        if(!references?.length)
+            return
+
+        // The upstream landing scene contains ten physical 3D letter meshes
+        // spelling the original creator's name. Hide those meshes and disable
+        // their bodies before creating Erion's replacement title.
+        // Reference nodes can be nested in the GLB hierarchy. Resolve their
+        // world transforms before positioning a title that is added directly
+        // to the game scene.
+        this.model.updateWorldMatrix(true, true)
+
+        const positions = []
         for(const reference of references)
         {
-            const physical = reference.userData.object.physical
-            physical.colliders[0].setActiveEvents(this.game.RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS)
-            physical.colliders[0].setContactForceEventThreshold(5)
-            physical.onCollision = (force, position) =>
-            {
-                this.game.audio.groups.get('hitBrick').playRandomNext(force, position)
-            }
-        }
-    }
+            const object = reference.userData.object
+            const physical = object?.physical
+            const visual = object?.visual?.object3D
 
+            // Hide both the reference node and its registered visual so the
+            // source creator's physical letters cannot remain visible.
+            reference.visible = false
+            if(visual)
+                visual.visible = false
+
+            if(physical?.body)
+                physical.body.setEnabled(false)
+
+            positions.push(reference.getWorldPosition(new THREE.Vector3()))
+        }
+
+        const center = new THREE.Vector3()
+        for(const position of positions)
+            center.add(position)
+        center.divideScalar(positions.length)
+
+        const direction = positions[positions.length - 1].clone().sub(positions[0])
+        const title = new THREE.Group()
+        title.name = 'Erion Beka'
+        title.position.copy(center)
+        title.rotation.y = Math.atan2(-direction.z, direction.x)
+
+        const font = new FontLoader().parse(helvetikerBold)
+        const geometry = new TextGeometry('ERION BEKA',
+        {
+            font,
+            size: 1.35,
+            depth: 0.32,
+            curveSegments: 8,
+            bevelEnabled: true,
+            bevelThickness: 0.045,
+            bevelSize: 0.025,
+            bevelSegments: 3
+        })
+        geometry.computeBoundingBox()
+        geometry.center()
+
+        const material = new THREE.MeshStandardMaterial({
+            color: 0xf4f1ff,
+            metalness: 0.28,
+            roughness: 0.32
+        })
+        const mesh = new THREE.Mesh(geometry, material)
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+        title.add(mesh)
+        this.game.scene.add(title)
+        this.nameTitle = title
+    }
     setKiosk()
     {
         // Interactive point
