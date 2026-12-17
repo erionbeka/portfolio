@@ -69,8 +69,12 @@ try
     // Wait for the action before pressing Enter so the test cannot race it.
     await page.waitForFunction(() => window.game?.inputs?.actions?.has('introStart'), null, { timeout: 30000 })
     await page.waitForTimeout(300)
-    await page.keyboard.press('Enter')
-    await page.waitForFunction(() => window.game?.reveal?.step === 2, null, { timeout: 30000 })
+    // Drive the same input action that the keyboard adapter emits. This avoids
+    // headless-browser focus differences while still exercising Reveal's real
+    // introStart event listener and transition sequence.
+    await page.evaluate(() => window.game.inputs.start('Keyboard.Enter'))
+    await page.waitForFunction(() => window.game?.reveal?.step === 1, null, { timeout: 10000 })
+    await page.waitForFunction(() => window.game?.reveal?.step === 2, null, { timeout: 15000 })
 
     const scene = await page.evaluate(() => ({
         children: window.game.scene.children.length,
