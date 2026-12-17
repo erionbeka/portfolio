@@ -100,22 +100,21 @@ try
             const title = window.game.scene.getObjectByName('Erion Beka')
             const erion = title?.children?.find(child => child.name === 'ERION')
             const beka = title?.children?.find(child => child.name === 'BEKA')
-            const plaque = title?.children?.[0]
-            const geometry = plaque?.geometry
-            geometry?.computeBoundingBox()
-            const bounds = geometry?.boundingBox
+            const erionBack = title?.children?.find(child => child.name === 'ERION (reverse face)')
+            const bekaBack = title?.children?.find(child => child.name === 'BEKA (reverse face)')
+            const plate = title?.children?.find(child => child.geometry?.type === 'RoundedBoxGeometry')
+            plate?.geometry?.computeBoundingBox()
+            const bounds = plate?.geometry?.boundingBox
             return Boolean(
                 title?.visible &&
-                title.children.length >= 10 &&
-                erion?.isMesh &&
-                beka?.isMesh &&
-                (erion.geometry?.isExtrudeGeometry === true || erion.geometry?.type === 'TextGeometry') &&
-                (beka.geometry?.isExtrudeGeometry === true || beka.geometry?.type === 'TextGeometry') &&
-                erion.material?.metalness > 0 &&
-                beka.material?.metalness > 0 &&
-                bounds &&
-                bounds.max.x > bounds.min.x &&
-                bounds.max.y > bounds.min.y &&
+                erion?.isMesh && beka?.isMesh &&
+                erionBack?.isMesh && bekaBack?.isMesh &&
+                erion.geometry?.isExtrudeGeometry &&
+                beka.geometry?.isExtrudeGeometry &&
+                erionBack.position.z < 0 && bekaBack.position.z < 0 &&
+                erion.position.z > 0 && beka.position.z > 0 &&
+                Math.abs(Math.abs(erionBack.rotation.y) - Math.PI) < 0.001 &&
+                bounds && bounds.max.x > bounds.min.x && bounds.max.y > bounds.min.y &&
                 title.userData.object?.physical?.type === 'fixed' &&
                 title.userData.object.physical.body.isEnabled() &&
                 title.userData.object.physical.colliders.length === 1 &&
