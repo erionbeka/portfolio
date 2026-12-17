@@ -1,19 +1,32 @@
-# Erion Beka — Portfolio
+# Erion Beka — Interactive 3D Portfolio
 
-An immersive, responsive 3D portfolio built with React, TypeScript, Vite, Three.js, React Three Fiber, Drei, and Framer Motion.
+This portfolio is a personalized adaptation of [Bruno Simon's Folio 2025](https://github.com/brunosimon/folio-2025), used under its MIT license.
 
-## Development
+The original world engine, vehicle, physics, modelling, rendering and interaction systems are credited to Bruno Simon. The portfolio content, projects and links are adapted for Erion Beka. The original MIT license is preserved in [LICENSE](./LICENSE).
 
-```bash
-npm install
-npm run dev
-```
+## Run locally
+
+    npm install --force
+    npm run dev
 
 ## Build
 
-```bash
-npm run build
-npm run preview
-```
+    npm run build
 
-The experience uses procedural 3D artwork (no external model downloads), scroll-driven camera movement, responsive layouts, and reduced-motion support. Sound is intentionally not enabled until a real audio experience is implemented.
+## Controls
+
+- WASD / arrow keys: drive
+- Shift: boost
+- B / Ctrl: brake
+- Space: jump
+- Enter: interact
+- M: map
+- Drag: rotate camera
+- Scroll: zoom
+
+## Credits
+
+- Original experience and source: Bruno Simon — https://github.com/brunosimon/folio-2025
+- Three.js: https://threejs.org/
+- Rapier physics: https://rapier.rs/
+- Music: Kounine (as credited by the original project)
