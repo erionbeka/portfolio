@@ -1,0 +1,201 @@
+name: Rebuild portfolio on Bruno Simon's open-source world
+
+on:
+  push:
+    branches:
+      - feat/bruno-world-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  adopt-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch the original MIT-licensed world
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/brunosimon/folio-2025.git /tmp/folio-2025
+          git -C /tmp/folio-2025 sparse-checkout set package.json package-lock.json vite.config.js .gitignore .env.example sources static license.md readme.md
+
+      - name: Replace prototype with the real world engine and personalize it
+        run: |
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          cp -a /tmp/folio-2025/package.json /tmp/folio-2025/package-lock.json /tmp/folio-2025/vite.config.js /tmp/folio-2025/.gitignore /tmp/folio-2025/.env.example .
+          cp -a /tmp/folio-2025/sources /tmp/folio-2025/static .
+          cp /tmp/folio-2025/license.md LICENSE
+          cat > README.md <<'EOF'
+          # Erion Beka — Interactive 3D Portfolio
+
+          This portfolio is a personalized adaptation of [Bruno Simon's Folio 2025](https://github.com/brunosimon/folio-2025), used under its MIT license.
+
+          The original world engine, vehicle, physics, modelling, rendering and interaction systems are credited to Bruno Simon. The portfolio content, projects and links are adapted for Erion Beka. The original MIT license is preserved in [LICENSE](./LICENSE).
+
+          ## Run locally
+
+          ```bash
+          npm install --force
+          npm run dev
+          ```
+
+          ## Build
+
+          ```bash
+          npm run build
+          ```
+
+          ## Controls
+
+          - WASD / arrow keys: drive
+          - Shift: boost
+          - B / Ctrl: brake
+          - Space: jump
+          - Enter: interact
+          - M: map
+          - Drag: rotate camera
+          - Scroll: zoom
+
+          ## Credits
+
+          - Original experience and source: Bruno Simon — https://github.com/brunosimon/folio-2025
+          - Three.js: https://threejs.org/
+          - Rapier physics: https://rapier.rs/
+          - Music: Kounine (as credited by the original project)
+          EOF
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+
+          # Personalize package metadata.
+          package = json.loads(Path('package.json').read_text())
+          package['name'] = 'erion-beka-interactive-portfolio'
+          package['description'] = 'An interactive 3D portfolio for Erion Beka, adapted from Bruno Simon Folio 2025.'
+          Path('package.json').write_text(json.dumps(package, indent=2) + '\\n')
+
+          # Replace the sample project content. Empty image arrays intentionally avoid showing another
+          # creator's project screenshots as if they belonged to Erion.
+          projects = """export default [
+              {
+                  title: 'Playground Life',
+                  titleSmall: [ 'Playground', 'Life' ],
+                  url: 'https://playground-life.com',
+                  attributes: { role: 'Founder & builder', with: 'Independent product' },
+                  distinctions: [],
+                  images: []
+              },
+              {
+                  title: 'Nexio Tech',
+                  titleSmall: [ 'Nexio', 'Tech' ],
+                  url: 'https://github.com/erionbeka',
+                  attributes: { role: 'E-commerce project', with: 'Independent experiment' },
+                  distinctions: [],
+                  images: []
+              },
+              {
+                  title: 'IT Operations',
+                  titleSmall: [ 'IT', 'Operations' ],
+                  url: 'https://github.com/erionbeka',
+                  attributes: { role: 'IT support & systems administration', with: 'Kolegji Heimerer' },
+                  distinctions: [],
+                  images: []
+              }
+          ]
+          """
+          Path('sources/data/projects.js').write_text(projects)
+
+          # Only public destinations with known URLs are listed.
+          social = """export default [
+              { name: 'GitHub', url: 'https://github.com/erionbeka', align: 'right' },
+              { name: 'Playground Life', url: 'https://playground-life.com', align: 'right' },
+              { name: 'Email', url: 'mailto:info@playground-life.com', align: 'left' }
+          ]
+          """
+          Path('sources/data/social.js').write_text(social)
+
+          # The projects area supports text-only destinations when no verified project imagery exists.
+          p = Path('sources/Game/World/Areas/ProjectsArea.js')
+          s = p.read_text()
+          old = '        this.changeImage(imageIndex, direction, silent)'
+          new = """        if(this.navigation.current.images.length > 0)
+                  this.changeImage(imageIndex, direction, silent)
+              else
+                  this.images.mesh.visible = false"""
+          if s.count(old) != 1:
+              raise SystemExit('Could not safely patch ProjectsArea image handling')
+          p.write_text(s.replace(old, new))
+
+          # Remove Bruno's personal career timeline from the world rather than presenting it as Erion's.
+          p = Path('sources/Game/World/Areas/Areas.js')
+          s = p.read_text()
+          s = s.replace("import { CareerArea } from './CareerArea.js'\\n", '')
+          s = s.replace("            [ 'career', CareerArea ],\\n", '')
+          p.write_text(s)
+
+          p = Path('sources/Game/Map.js')
+          s = p.read_text()
+          s = s.replace("            { name: 'Career', respawnName: 'career', offset: { x: 0, y: -0.06 } },\\n", '')
+          p.write_text(s)
+
+          # Update browser metadata and the in-game welcome panel.
+          p = Path('sources/index.html')
+          s = p.read_text()
+          replacements = {
+              "<title>Bruno's</title>": "<title>Erion Beka — Interactive Portfolio</title>",
+              'Bruno Simon\'s creative portfolio': 'Erion Beka — IT operations, systems and independent projects',
+              '<meta itemprop="name" content="Bruno Simon">': '<meta itemprop="name" content="Erion Beka">',
+              '<meta name="twitter:title" content="Bruno Simon">': '<meta name="twitter:title" content="Erion Beka">',
+              '<meta property="og:title" content="Bruno Simon">': '<meta property="og:title" content="Erion Beka">',
+              '<meta property="og:url" content="https://bruno-simon.com/">': '<meta property="og:url" content="https://github.com/erionbeka/portfolio">',
+              '<meta name="apple-mobile-web-app-title" content="Bruno\'s" />': '<meta name="apple-mobile-web-app-title" content="Erion" />',
+              '<div class="title">Bruno\'s Home</div>': '<div class="title">Erion Beka</div>',
+              '<p class="text">My name is <strong>Bruno Simon</strong>, and I\'m a <strong>creative developer</strong> (mostly for the web).</p>': '<p class="text">I lead IT support and work across systems, infrastructure and independent product development.</p>',
+              '<p class="text">This is my portfolio. Please drive around to learn more about me and discover the many secrets of this world.</p>': '<p class="text">Drive around to explore Playground Life, Nexio Tech, IT operations and the experiments behind them.</p>',
+              '<p class="text">And don\'t break anything!</p>': '<p class="text">Explore, experiment, and enjoy the ride.</p>',
+              'Thank you for visiting my portfolio!': 'Thanks for exploring this world.',
+              'If you are curious about the stack and how I built this project, here’s everything you need to know.': 'This experience is adapted from Bruno Simon’s open-source Folio 2025 and personalized with Erion’s projects and destinations.',
+              '<h2 class="title">Three.js Journey</h2>': '<h2 class="title">The original world</h2>',
+              'If you want to learn Three.js, I got you covered with this <a href="https://threejs-journey.com" target="_blank" rel="noreferrer">huge course</a>.': 'The original world, vehicle, physics and interaction systems were created by Bruno Simon. The source is available under the MIT license.',
+              'It contains everything you need to start building awesome stuff with Three.js (and much more).': 'This adaptation keeps the original license and credits intact.',
+              '<h2 class="title">Devlogs</h2>': '<h2 class="title">Technology</h2>',
+              'I’ve been making devlogs since the very start of this portfolio and you can find them all on my <a href="https://www.youtube.com/playlist?list=PL5nApUt6Z8sTZxEsEMd8x89OCKCAAfNL0" target="_blank" rel="noreferrer">Youtube channel</a>.': 'The experience uses Three.js, WebGPU / WebGL, Rapier physics, GSAP and Howler.js.',
+              '<h2 class="title">Source code</h2>': '<h2 class="title">Source & credits</h2>',
+              'The code is available on <a href="https://github.com/brunosimon/folio-2025" target="_blank" rel="noreferrer">GitHub</a> under <a href="https://choosealicense.com/licenses/mit/" target="_blank" rel="noreferrer">MIT license</a>. Even the Blender files are there, so have fun!': 'Original source and 3D assets by Bruno Simon: <a href="https://github.com/brunosimon/folio-2025" target="_blank" rel="noreferrer">Folio 2025 on GitHub</a>, released under the <a href="https://choosealicense.com/licenses/mit/" target="_blank" rel="noreferrer">MIT license</a>.',
+              'For security reasons, I’m not sharing the server code, but the portfolio works without it.': 'The original project’s MIT license is preserved in this repository.',
+              '<h2 class="title">Musics</h2>': '<h2 class="title">Music credit</h2>',
+              'The music you hear was made especially for this portfolio by the awesome Kounine': 'The original portfolio music was created by Kounine',
+              '<h2 class="title">Some more links</h2>': '<h2 class="title">Explore</h2>'
+          }
+          for old, new in replacements.items():
+              if old not in s:
+                  print('Note: text not found for replacement:', old[:90])
+              s = s.replace(old, new)
+          s = re.sub(r'\\s*<!-- Analytics -->.*?</script>', '', s, flags=re.S)
+          s = s.replace('https://bruno-simon.com/social/share-image.png?cb=a', 'https://github.com/erionbeka.png')
+          p.write_text(s)
+
+          # Personalize the animated document title.
+          p = Path('sources/Game/Title.js')
+          s = p.read_text().replace("document.title = 'Bruno' + title.join('')", "document.title = 'Erion' + title.join('')")
+          p.write_text(s)
+
+          # Give the tab a simple E mark rather than the original creator's favicon.
+          favicon = Path('static/favicons/favicon.svg')
+          if favicon.exists():
+              favicon.write_text('''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#29232b"/><circle cx="32" cy="32" r="27" fill="none" stroke="#ff87a2" stroke-width="2"/><path d="M43 19H23v26h20M23 32h17" fill="none" stroke="#ff87a2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>''')
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: replace prototype with Bruno Simon world engine and personalize portfolio"
+          git push origin HEAD:feat/bruno-world-foundation
+
+      - name: Install dependencies and build
+        run: |
+          npm install --force --no-audit --no-fund
+          npm run build
