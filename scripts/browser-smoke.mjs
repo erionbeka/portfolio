@@ -64,6 +64,11 @@ try
     if(!/WebGL/i.test(backend))
         throw new Error(`Expected WebGL backend, received ${backend}`)
 
+    // Reveal step 0 is set before the intro-circle animation finishes. The
+    // actual start action is registered only inside that animation callback.
+    // Wait for the action before pressing Enter so the test cannot race it.
+    await page.waitForFunction(() => window.game?.inputs?.actions?.has('introStart'), null, { timeout: 30000 })
+    await page.waitForTimeout(300)
     await page.keyboard.press('Enter')
     await page.waitForFunction(() => window.game?.reveal?.step === 2, null, { timeout: 30000 })
 
