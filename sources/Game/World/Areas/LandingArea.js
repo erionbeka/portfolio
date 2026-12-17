@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu'
 import { FontLoader } from 'three/addons/loaders/FontLoader.js'
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import helvetikerBold from '../../../data/helvetiker_bold.typeface.json'
 import { color, float, Fn, instancedArray, mix, normalWorld, positionGeometry, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { Inputs } from '../../Inputs/Inputs.js'
@@ -31,9 +32,9 @@ export class LandingArea extends Area
         if(!references?.length)
             return
 
-        // Keep the original creator's object lifecycle: the replacement title
-        // is registered with Game.Objects and Rapier, not attached as a loose
-        // decorative mesh. The old imported letters are disabled first.
+        // The authored Blender scene still defines the name's location and
+        // orientation. Replace the old creator lettering with an original,
+        // environment-integrated name sculpture at that exact anchor.
         this.model.updateWorldMatrix(true, true)
 
         const positions = []
@@ -64,72 +65,129 @@ export class LandingArea extends Area
 
         const direction = positions[positions.length - 1].clone().sub(positions[0])
         const title = new THREE.Group()
-        title.name = 'Erion Beka'
+        title.name = 'Erion Beka sculpture'
         title.position.copy(center)
         title.rotation.y = Math.atan2(-direction.z, direction.x)
 
         const font = new FontLoader().parse(helvetikerBold)
-        const geometry = new TextGeometry('ERION BEKA',
+        const makeLine = (value, y, material) =>
         {
-            font,
-            size: 1.35,
-            depth: 0.32,
-            curveSegments: 8,
-            bevelEnabled: true,
-            bevelThickness: 0.045,
-            bevelSize: 0.025,
-            bevelSegments: 3
-        })
-        geometry.computeBoundingBox()
-        geometry.center()
-        geometry.computeBoundingBox()
-
-        // Use the same warm-to-neon palette already present in the world.
-        const bounds = geometry.boundingBox
-        const width = Math.max(bounds.max.x - bounds.min.x, 0.0001)
-        const palette = [
-            new THREE.Color('#ffb646'),
-            new THREE.Color('#ff347e'),
-            new THREE.Color('#454bbc'),
-            new THREE.Color('#91f0ff')
-        ]
-        const positionAttribute = geometry.getAttribute('position')
-        const colors = new Float32Array(positionAttribute.count * 3)
-
-        for(let i = 0; i < positionAttribute.count; i++)
-        {
-            const progress = THREE.MathUtils.clamp(
-                (positionAttribute.getX(i) - bounds.min.x) / width,
-                0,
-                1
-            )
-            const scaled = progress * (palette.length - 1)
-            const index = Math.min(Math.floor(scaled), palette.length - 2)
-            const tint = palette[index].clone().lerp(palette[index + 1], scaled - index)
-            colors[i * 3 + 0] = tint.r
-            colors[i * 3 + 1] = tint.g
-            colors[i * 3 + 2] = tint.b
+            const geometry = new TextGeometry(value,
+            {
+                font,
+                size: 1.12,
+                depth: 0.24,
+                curveSegments: 12,
+                bevelEnabled: true,
+                bevelThickness: 0.065,
+                bevelSize: 0.035,
+                bevelSegments: 4
+            })
+            geometry.computeBoundingBox()
+            geometry.center()
+            const mesh = new THREE.Mesh(geometry, material)
+            mesh.position.set(0, y, 0.34)
+            mesh.castShadow = true
+            mesh.receiveShadow = true
+            title.add(mesh)
+            return geometry
         }
 
-        geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-
-        const material = new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            vertexColors: true,
-            metalness: 0.42,
-            roughness: 0.3,
-            emissive: 0x27104f,
-            emissiveIntensity: 0.2
+        // Two deliberately composed lines read as a designed object rather
+        // than a long strip of generated text.
+        const faceMaterial = new THREE.MeshStandardMaterial({
+            color: '#f4e6cf',
+            metalness: 0.48,
+            roughness: 0.27
         })
-        const mesh = new THREE.Mesh(geometry, material)
-        mesh.castShadow = true
-        mesh.receiveShadow = true
-        title.add(mesh)
+        const accentMaterial = new THREE.MeshStandardMaterial({
+            color: '#ff9b68',
+            metalness: 0.52,
+            roughness: 0.24,
+            emissive: '#6b241e',
+            emissiveIntensity: 0.16
+        })
+        const firstLine = makeLine('ERION', 0.52, faceMaterial)
+        const secondLine = makeLine('BEKA', -0.72, accentMaterial)
+        const textWidth = Math.max(
+            firstLine.boundingBox.max.x - firstLine.boundingBox.min.x,
+            secondLine.boundingBox.max.x - secondLine.boundingBox.min.x
+        )
+        const plateWidth = textWidth + 1.45
+        const plateHeight = 2.9
+        const plateDepth = 0.48
 
-        // Register the complete title through the game's object manager. This
-        // gives it the same visual/physical pairing and lifecycle as imported
-        // world props, with a fixed Rapier collider matching the beveled text.
-        const depth = Math.max(bounds.max.z - bounds.min.z, 0.08)
+        const plateMaterial = new MeshDefaultMaterial({
+            colorNode: color('#292640'),
+            hasWater: false,
+            hasLightBounce: true,
+            hasFog: true,
+            hasReveal: true
+        })
+        const plate = new THREE.Mesh(
+            new RoundedBoxGeometry(plateWidth, plateHeight, plateDepth, 6, 0.16),
+            plateMaterial
+        )
+        plate.castShadow = true
+        plate.receiveShadow = true
+        title.add(plate)
+
+        // A recessed-looking face, warm/cool edge rails and four machined
+        // fasteners give the lettering a physical, crafted housing.
+        const inset = new THREE.Mesh(
+            new RoundedBoxGeometry(plateWidth - 0.18, plateHeight - 0.18, 0.12, 5, 0.12),
+            new MeshDefaultMaterial({
+                colorNode: color('#34314f'),
+                hasWater: false,
+                hasLightBounce: true,
+                hasFog: true,
+                hasReveal: true
+            })
+        )
+        inset.position.z = 0.245
+        inset.receiveShadow = true
+        title.add(inset)
+
+        const railMaterial = new THREE.MeshStandardMaterial({
+            color: '#e5a66c',
+            metalness: 0.72,
+            roughness: 0.22,
+            emissive: '#47251b',
+            emissiveIntensity: 0.12
+        })
+        const railWidth = plateWidth - 0.72
+        for(const y of [-1.22, 1.22])
+        {
+            const rail = new THREE.Mesh(
+                new RoundedBoxGeometry(railWidth, 0.035, 0.045, 3, 0.017),
+                railMaterial
+            )
+            rail.position.set(0, y, 0.34)
+            rail.castShadow = true
+            title.add(rail)
+        }
+
+        const rivetMaterial = new THREE.MeshStandardMaterial({
+            color: '#8ed9dc',
+            metalness: 0.78,
+            roughness: 0.2
+        })
+        for(const x of [-plateWidth * 0.5 + 0.28, plateWidth * 0.5 - 0.28])
+        {
+            for(const y of [-plateHeight * 0.5 + 0.28, plateHeight * 0.5 - 0.28])
+            {
+                const rivet = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.065, 16, 12),
+                    rivetMaterial
+                )
+                rivet.position.set(x, y, 0.29)
+                rivet.castShadow = true
+                title.add(rivet)
+            }
+        }
+
+        // Keep the sculpture in the same object/physics lifecycle as the
+        // imported world props. The collider covers the complete housing.
         this.nameTitleObject = this.game.objects.add(
             {
                 model: title,
@@ -144,9 +202,9 @@ export class LandingArea extends Area
                     {
                         shape: 'cuboid',
                         parameters: [
-                            width * 0.5,
-                            (bounds.max.y - bounds.min.y) * 0.5,
-                            depth * 0.5
+                            plateWidth * 0.5,
+                            plateHeight * 0.5,
+                            plateDepth * 0.5
                         ]
                     }
                 ]
