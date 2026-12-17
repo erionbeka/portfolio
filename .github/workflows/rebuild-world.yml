@@ -24,7 +24,7 @@ jobs:
       - name: Fetch the original MIT-licensed world
         run: |
           git clone --depth 1 --filter=blob:none --sparse https://github.com/brunosimon/folio-2025.git /tmp/folio-2025
-          git -C /tmp/folio-2025 sparse-checkout set package.json package-lock.json vite.config.js .gitignore .env.example sources static license.md readme.md
+          git -C /tmp/folio-2025 sparse-checkout set sources static
 
       - name: Replace prototype and personalize it
         run: |
