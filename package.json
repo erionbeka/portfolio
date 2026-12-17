@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "compress": "node scripts/compress.js static/"
   },
-  "author": "",
+  "author": "Erion Beka",
   "license": "MIT",
   "description": "An interactive 3D portfolio for Erion Beka, adapted from Bruno Simon Folio 2025.",
   "dependencies": {
