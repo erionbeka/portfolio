@@ -65,18 +65,31 @@ try
         requestAnimationFrame(countFrame)
     })
 
-    page.on('pageerror', error => runtimeErrors.push(error.message))
+    page.on('pageerror', error => runtimeErrors.push(`pageerror: ${error.stack || error.message}`))
     page.on('console', message =>
     {
-        if(message.type() === 'error' && /drawIndexed|WebGL|WebGPU/i.test(message.text()))
-            runtimeErrors.push(message.text())
+        if(message.type() === 'error')
+            runtimeErrors.push(`console: ${message.text()}`)
     })
 
     // The game already supports #skip for its intro. Use it in CI so the test
     // exercises the real reveal sequence without racing a synthetic keyboard input.
     // The speed multiplier also keeps software-rendered CI runs deterministic.
     await page.goto('http://127.0.0.1:5173/#skip', { waitUntil: 'domcontentloaded' })
-    await page.waitForFunction(() => window.game?.reveal?.step === 0, null, { timeout: 120000 })
+    try
+    {
+        await page.waitForFunction(() => window.game?.reveal?.step === 0, null, { timeout: 30000 })
+    }
+    catch(error)
+    {
+        const startup = await page.evaluate(() => ({
+            gameExists: Boolean(window.game),
+            revealStep: window.game?.reveal?.step ?? null,
+            bodyText: document.body.innerText.slice(0, 1200),
+            canvasCount: document.querySelectorAll('canvas').length
+        }))
+        throw new Error(`Game failed to reach initial reveal state: ${JSON.stringify(startup)}\\nBrowser diagnostics:\\n${runtimeErrors.join('\\n')}\\n${error.message}`)
+    }
 
     const backend = await page.evaluate(() =>
         window.game.rendering.renderer.backend.constructor.name
@@ -100,29 +113,33 @@ try
             const title = window.game.scene.getObjectByName('Erion Beka')
             const erion = title?.children?.find(child => child.name === 'ERION')
             const beka = title?.children?.find(child => child.name === 'BEKA')
-            const plaque = title?.children?.[0]
-            const geometry = plaque?.geometry
-            geometry?.computeBoundingBox()
-            const bounds = geometry?.boundingBox
-            return Boolean(
-                title?.visible &&
-                title.children.length >= 10 &&
-                erion?.isMesh &&
-                beka?.isMesh &&
-                (erion.geometry?.isExtrudeGeometry === true || erion.geometry?.type === 'TextGeometry') &&
-                (beka.geometry?.isExtrudeGeometry === true || beka.geometry?.type === 'TextGeometry') &&
-                erion.material?.metalness > 0 &&
-                beka.material?.metalness > 0 &&
-                bounds &&
-                bounds.max.x > bounds.min.x &&
-                bounds.max.y > bounds.min.y &&
-                title.userData.object?.physical?.type === 'fixed' &&
-                title.userData.object.physical.body.isEnabled() &&
-                title.userData.object.physical.colliders.length === 1 &&
-                Number.isFinite(title.position.x) &&
-                Number.isFinite(title.position.y) &&
-                Number.isFinite(title.position.z)
-            )
+            const erionBack = title?.children?.find(child => child.name === 'ERION (reverse face)')
+            const bekaBack = title?.children?.find(child => child.name === 'BEKA (reverse face)')
+            const plate = title?.children?.find(child => child.geometry?.type === 'RoundedBoxGeometry')
+            plate?.geometry?.computeBoundingBox()
+            const bounds = plate?.geometry?.boundingBox
+            const physics = title?.userData?.object?.physical
+            const checks = {
+                titleFound: Boolean(title),
+                titleVisible: Boolean(title?.visible),
+                erionMesh: Boolean(erion?.isMesh),
+                bekaMesh: Boolean(beka?.isMesh),
+                erionBackMesh: Boolean(erionBack?.isMesh),
+                bekaBackMesh: Boolean(bekaBack?.isMesh),
+                erionExtrude: Boolean(erion?.geometry?.isExtrudeGeometry),
+                bekaExtrude: Boolean(beka?.geometry?.isExtrudeGeometry),
+                backFacePositions: Boolean(erionBack?.position.z < 0 && bekaBack?.position.z < 0),
+                frontFacePositions: Boolean(erion?.position.z > 0 && beka?.position.z > 0),
+                reverseRotation: Boolean(erionBack && Math.abs(Math.abs(erionBack.rotation.y) - Math.PI) < 0.001),
+                plateFound: Boolean(plate),
+                plateBounds: Boolean(bounds && bounds.max.x > bounds.min.x && bounds.max.y > bounds.min.y),
+                physicsFixed: physics?.type === 'fixed',
+                physicsEnabled: Boolean(physics?.body?.isEnabled()),
+                oneCollider: physics?.colliders?.length === 1,
+                finitePosition: Boolean(title && Number.isFinite(title.position.x) && Number.isFinite(title.position.y) && Number.isFinite(title.position.z)),
+                childNames: title?.children?.map(child => child.name) ?? []
+            }
+            return checks
         })(),
         originalLettersHidden: window.game.world.areas.landing.references.items.get('letters').every(reference =>
         {
