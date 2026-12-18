@@ -108,6 +108,9 @@ export class LandingArea extends Area
             emissive: '#6b241e',
             emissiveIntensity: 0.16
         })
+        const firstLine = makeLine('ERION', 0.52, faceMaterial)
+        const secondLine = makeLine('BEKA', -0.72, accentMaterial)
+
         const textWidth = Math.max(
             firstLine.boundingBox.max.x - firstLine.boundingBox.min.x,
             secondLine.boundingBox.max.x - secondLine.boundingBox.min.x
@@ -150,9 +153,6 @@ export class LandingArea extends Area
         // The imported scene's heading orientation can present either face
         // of this freestanding plaque to the camera. Put readable lettering
         // on BOTH faces so the name cannot disappear behind the housing.
-        const firstLine = makeLine('ERION', 0.52, faceMaterial)
-        const secondLine = makeLine('BEKA', -0.72, accentMaterial)
-
         for(const source of [
             title.children.find(child => child.name === 'ERION'),
             title.children.find(child => child.name === 'BEKA')
