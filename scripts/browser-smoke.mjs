@@ -118,23 +118,28 @@ try
             const plate = title?.children?.find(child => child.geometry?.type === 'RoundedBoxGeometry')
             plate?.geometry?.computeBoundingBox()
             const bounds = plate?.geometry?.boundingBox
-            return Boolean(
-                title?.visible &&
-                erion?.isMesh && beka?.isMesh &&
-                erionBack?.isMesh && bekaBack?.isMesh &&
-                erion.geometry?.isExtrudeGeometry &&
-                beka.geometry?.isExtrudeGeometry &&
-                erionBack.position.z < 0 && bekaBack.position.z < 0 &&
-                erion.position.z > 0 && beka.position.z > 0 &&
-                Math.abs(Math.abs(erionBack.rotation.y) - Math.PI) < 0.001 &&
-                bounds && bounds.max.x > bounds.min.x && bounds.max.y > bounds.min.y &&
-                title.userData.object?.physical?.type === 'fixed' &&
-                title.userData.object.physical.body.isEnabled() &&
-                title.userData.object.physical.colliders.length === 1 &&
-                Number.isFinite(title.position.x) &&
-                Number.isFinite(title.position.y) &&
-                Number.isFinite(title.position.z)
-            )
+            const physics = title?.userData?.object?.physical
+            const checks = {
+                titleFound: Boolean(title),
+                titleVisible: Boolean(title?.visible),
+                erionMesh: Boolean(erion?.isMesh),
+                bekaMesh: Boolean(beka?.isMesh),
+                erionBackMesh: Boolean(erionBack?.isMesh),
+                bekaBackMesh: Boolean(bekaBack?.isMesh),
+                erionExtrude: Boolean(erion?.geometry?.isExtrudeGeometry),
+                bekaExtrude: Boolean(beka?.geometry?.isExtrudeGeometry),
+                backFacePositions: Boolean(erionBack?.position.z < 0 && bekaBack?.position.z < 0),
+                frontFacePositions: Boolean(erion?.position.z > 0 && beka?.position.z > 0),
+                reverseRotation: Boolean(erionBack && Math.abs(Math.abs(erionBack.rotation.y) - Math.PI) < 0.001),
+                plateFound: Boolean(plate),
+                plateBounds: Boolean(bounds && bounds.max.x > bounds.min.x && bounds.max.y > bounds.min.y),
+                physicsFixed: physics?.type === 'fixed',
+                physicsEnabled: Boolean(physics?.body?.isEnabled()),
+                oneCollider: physics?.colliders?.length === 1,
+                finitePosition: Boolean(title && Number.isFinite(title.position.x) && Number.isFinite(title.position.y) && Number.isFinite(title.position.z)),
+                childNames: title?.children?.map(child => child.name) ?? []
+            }
+            return checks
         })(),
         originalLettersHidden: window.game.world.areas.landing.references.items.get('letters').every(reference =>
         {
